@@ -155,11 +155,7 @@ const IKONY = {
   kopie: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   sval: '<path d="M4 14c2-7 5-9 8-9s6 2 8 9M4 14c3 5 13 5 16 0M9 12c1.5-1.5 4.500-1.500 6 0"/>',
   dolu: '<path d="M6 9l6 6 6-6"/>', opak: '<path d="M4 10a7 7 0 0 1 12-3l3 3M20 14a7 7 0 0 1-12 3l-3-3M19 5v5h-5M5 19v-5h5"/>',
-  pozor: '<path d="M12 4l9 16H3zM12 10v4M12 17v.2"/>',
-  uleva: '<path d="M3 9c3 0 3-3 6-3s3 3 6 3 3-3 6-3M3 14c3 0 3-3 6-3s3 3 6 3 3-3 6-3M3 19c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/>',
-  uvolneni: '<path d="M12 20c-5 0-8-3-8-8 5 0 8 3 8 8zM12 20c5 0 8-3 8-8-5 0-8 3-8 8zM12 14c-3-3-3-7 0-10 3 3 3 7 0 10z"/>',
-  unava: '<path d="M20 14.500A8 8 0 1 1 9.500 4 6.500 6.500 0 0 0 20 14.500z"/>',
-  prozitek: '<path d="M2 12h4l2-6 4 13 3-10 2 3h5"/>'
+  pozor: '<path d="M12 4l9 16H3zM12 10v4M12 17v.2"/>'
 };
 const ik = (n, v = 20) => `<svg width="${v}" height="${v}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0">${IKONY[n]}</svg>`;
 
@@ -385,7 +381,7 @@ const lekce = Object.assign({ krok: 0, zahajena: false, poznamka: true }, ulozis
 if (!KROKY[lekce.krok]) lekce.krok = 0;
 let denik = uloziste.cti('denik', []);
 if (!Array.isArray(denik)) denik = [];
-const prazdny = () => ({ pocit: '', pred: 5, po: 5, stitky: [], poznamka: '' });
+const prazdny = () => ({ pocity: [], pred: 5, po: 5, stitky: [], poznamka: '' });
 let koncept = Object.assign(prazdny(), uloziste.cti('koncept', {}));
 let sekce = '';
 
@@ -803,8 +799,19 @@ function naKrok(n) {
 }
 
 /* ----- Deník ----- */
-const POCITY = [['Hluboká úleva', 'uleva'], ['Příjemné uvolnění', 'uvolneni'], ['Klidná únava', 'unava'], ['Silný prožitek', 'prozitek']];
-const STITKY = ['Teplo v pánvi', 'Jemné brnění', 'Hluboký výdech', 'Uvolněná čelist', 'Lehkost v ramenou', 'Těžké nohy', 'Chvění v břiše', 'Zívání', 'Chlad', 'Dojetí', 'Klid v hlavě', 'Ospalost'];
+const POCITY = [
+  ['Příjemné', ['Hluboká úleva', 'Příjemné uvolnění', 'Klid', 'Lehkost', 'Bezpečí', 'Radost', 'Vděčnost', 'Nová energie']],
+  ['Něco mezi', ['Klidná únava', 'Ospalost', 'Dojetí', 'Silný prožitek', 'Zvědavost', 'Beze změny']],
+  ['Náročné', ['Neklid', 'Úzkost', 'Smutek', 'Vztek', 'Podrážděnost', 'Zahlcení', 'Prázdnota', 'Vyčerpání']]
+];
+const STITKY = ['Teplo v pánvi', 'Teplo v celém těle', 'Jemné brnění', 'Pulzování', 'Doznívající třes', 'Chvění v břiše', 'Hluboký výdech', 'Volnější dech', 'Zívání', 'Uvolněná čelist', 'Lehkost v ramenou', 'Volnější záda', 'Volnější kyčle', 'Těžké nohy', 'Unavené svaly', 'Klid v hlavě', 'Chlad', 'Bušení srdce', 'Závrať', 'Bolest'];
+// rozepsaný záznam ze starší verze: jeden pocit převést na seznam, neznámé volby vynechat
+if (koncept.pocit) koncept.pocity = [koncept.pocit];
+delete koncept.pocit;
+koncept.pocity = koncept.pocity.concat(koncept.stitky).filter((x, i, v) => v.indexOf(x) === i && POCITY.some(s => s[1].includes(x)));
+koncept.stitky = koncept.stitky.filter(x => STITKY.includes(x));
+const volba = (kam, s) => { const a = koncept[kam].includes(s); return `<button type="button" data-act="stitek" data-kam="${kam}" data-s="${s}" aria-pressed="${a}" class="${tridaStitku(a)}">${s}</button>`; };
+const narocne = () => koncept.pocity.some(x => POCITY[2][1].includes(x));
 const znam = n => { const r = Math.round(n * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + String(Math.abs(r)).replace('.', ','); };
 const datum = d => new Date(d).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const posuvnik = (id, n) => `<div><div class="flex justify-between items-baseline"><label for="${id}" class="font-semibold">${n}</label><span class="cislice font-bold text-xl"><span id="${id}H">${koncept[id]}</span><span class="text-sm font-medium text-les-text"> / 10</span></span></div><input type="range" id="${id}" min="1" max="10" step="1" value="${koncept[id]}"><div class="flex justify-between text-xs text-les-text -mt-1"><span>uvolněné tělo</span><span>silné napětí</span></div></div>`;
@@ -814,8 +821,10 @@ function strDenik() {
     <form id="formular" novalidate>
       <h1 class="font-nadpis font-bold text-2xl md:text-4xl">Jak se teď cítíte?</h1>
       <p class="mt-2 text-les-text">Záznamy zůstávají jen v tomto zařízení.</p>
-      <fieldset class="mt-6"><legend class="font-semibold mb-2">Celkový pocit</legend>
-        <div class="grid grid-cols-2 gap-2.5">${POCITY.map(([n, i]) => `<label class="cursor-pointer"><input type="radio" name="pocit" value="${n}" ${koncept.pocit === n ? 'checked' : ''} class="peer sr-only"><span class="flex flex-col gap-2 p-4 h-full rounded-2xl border border-les-linka bg-white font-medium text-[15px] peer-checked:bg-les peer-checked:text-pisek peer-checked:border-les peer-focus-visible:ring-4 peer-focus-visible:ring-terakota/50">${ik(i, 24)}${n}</span></label>`).join('')}</div>
+      <fieldset id="pocity" class="mt-6"><legend class="font-semibold">Celkový pocit</legend>
+        <p class="text-sm text-les-text mt-0.5">Vyberte vše, co sedí.</p>
+        ${POCITY.map(([n, v]) => `<div role="group" aria-label="${n}" class="mt-4"><p class="text-sm font-medium text-les-text mb-2">${n}</p><div class="flex flex-wrap gap-2">${v.map(s => volba('pocity', s)).join('')}</div></div>`).join('')}
+        <div id="opora" ${narocne() ? '' : 'hidden'} class="mt-4 rounded-2xl bg-terakota-svetla p-4"><p class="text-[15px] leading-relaxed">I náročné pocity se po cvičení mohou objevit. Dopřejte si klid a zkuste pár dechů s uzemněním. Pokud trvají nebo sílí, obraťte se na odborníka.</p><button type="button" data-act="sos" class="${VEDL} !h-11 mt-3">Otevřít uzemnění</button></div>
         <p id="chybaPocit" role="alert" class="mt-2 text-sm font-medium text-terakota-text"></p>
       </fieldset>
       <fieldset class="mt-5 ${KARTA} p-5"><legend class="sr-only">Míra napětí</legend><div class="space-y-5">
@@ -823,7 +832,7 @@ function strDenik() {
         <p id="rozdil" aria-live="polite" class="pt-4 border-t border-les-linka font-semibold"></p></div>
       </fieldset>
       <fieldset class="mt-6"><legend class="font-semibold mb-2">Tělesné vjemy</legend>
-        <div class="flex flex-wrap gap-2">${STITKY.map(s => { const a = koncept.stitky.includes(s); return `<button type="button" data-act="stitek" data-s="${s}" aria-pressed="${a}" class="${tridaStitku(a)}">${s}</button>`; }).join('')}</div>
+        <div class="flex flex-wrap gap-2">${STITKY.map(s => volba('stitky', s)).join('')}</div>
       </fieldset>
       <label for="poznamka" class="block mt-6 mb-2 font-semibold">Poznámka</label>
       <textarea id="poznamka" rows="4" placeholder="Co jste během lekce vnímali?" class="w-full rounded-2xl border border-les-linka bg-white p-4 text-base leading-relaxed placeholder:text-les-text/80">${esc(koncept.poznamka)}</textarea>
@@ -852,8 +861,8 @@ function ukazRozdil() {
 }
 const ulozKoncept = () => uloziste.pis('koncept', koncept);
 function ulozZaznam() {
-  if (!koncept.pocit) { $('#chybaPocit').textContent = 'Vyberte prosím celkový pocit.'; $('[name=pocit]').focus(); return; }
-  denik.unshift(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kdy: Date.now() }, koncept, { poznamka: koncept.poznamka.trim() }));
+  if (!koncept.pocity.length) { $('#chybaPocit').textContent = 'Vyberte prosím aspoň jeden pocit.'; $('#pocity button').focus(); return; }
+  denik.unshift(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kdy: Date.now() }, koncept, { pocit: koncept.pocity.join(', '), poznamka: koncept.poznamka.trim() }));
   if (!uloziste.pis('denik', denik)) { denik.shift(); oznam('Záznam se nepodařilo uložit. Prohlížeč blokuje místní úložiště.'); return; }
   koncept = prazdny(); ulozKoncept(); zobraz(); oznam('Záznam uložen.');
   if (innerWidth < 1024) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { window.scrollTo(0, $('#historie').getBoundingClientRect().top + scrollY - 130); })));
@@ -980,8 +989,9 @@ const AKCE = {
     pripravCasovac(n, true, T.panev); vykresliCasovac(); $(`[data-act=delka][data-n="${n}"]`).focus({ preventScroll: true });
   },
   'stitek': b => {
-    const s = b.dataset.s, a = !koncept.stitky.includes(s);
-    koncept.stitky = a ? koncept.stitky.concat(s) : koncept.stitky.filter(x => x !== s);
+    const s = b.dataset.s, kam = b.dataset.kam, a = !koncept[kam].includes(s);
+    koncept[kam] = a ? koncept[kam].concat(s) : koncept[kam].filter(x => x !== s);
+    if (kam === 'pocity') { $('#opora').hidden = !narocne(); if (a) $('#chybaPocit').textContent = ''; }
     b.setAttribute('aria-pressed', a); b.className = tridaStitku(a); ulozKoncept();
   },
   'smazat': b => smaz(b.dataset.id),
@@ -993,7 +1003,6 @@ document.addEventListener('input', e => {
   const x = e.target;
   if (x.id === 'pred' || x.id === 'po') { koncept[x.id] = +x.value; ukazRozdil(); }
   else if (x.id === 'poznamka') koncept.poznamka = x.value;
-  else if (x.name === 'pocit') { koncept.pocit = x.value; $('#chybaPocit').textContent = ''; }
   else return;
   ulozKoncept();
 });
